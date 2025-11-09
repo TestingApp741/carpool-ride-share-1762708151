@@ -1,0 +1,268 @@
+<body>
+  <header role="banner" style="background:#004d40;color:#fff;padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+    <h1 style="font-size:1.5rem;margin:0;">Carpool App Smoke Test</h1>
+    <nav aria-label="Primary navigation">
+      <button id="refreshBtn" aria-live="polite" aria-pressed="false" style="background:#00796b;color:#fff;border:none;padding:0.5rem 1rem;border-radius:4px;cursor:pointer;font-size:1rem;transition:background-color 0.3s ease;">Refresh Data</button>
+    </nav>
+  </header>
+
+  <main role="main" style="max-width:720px;margin:2rem auto;padding:0 1rem;">
+    <section aria-labelledby="statusHeading" style="background:#e0f2f1;border:1px solid #004d40;border-radius:6px;padding:1rem 1.5rem;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+      <h2 id="statusHeading" style="margin-top:0;color:#004d40;">Server & UI Status</h2>
+      <p id="serverStatus" role="status" aria-live="polite" style="font-weight:600;color:#00796b;">Loading server status...</p>
+    </section>
+
+    <section aria-labelledby="ridesHeading" style="margin-top:2rem;">
+      <h2 id="ridesHeading" style="color:#004d40;">Sample Upcoming Rides</h2>
+      <ul id="ridesList" role="list" aria-live="polite" style="list-style:none;padding:0;margin:0;">
+        <li style="padding:1rem;border-bottom:1px solid #ccc;color:#333;">Loading rides...</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="testFormHeading" style="margin-top:2rem;background:#f1f8e9;border:1px solid #8bc34a;border-radius:6px;padding:1rem 1.5rem;">
+      <h2 id="testFormHeading" style="color:#558b2f;">Create Test Ride</h2>
+      <form id="rideForm" aria-describedby="formInstructions" novalidate>
+        <p id="formInstructions" style="font-size:0.9rem;color:#33691e;">Fill out the form below to simulate creating a new ride.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:1rem;">
+          <label for="origin" style="flex:1 1 45%;min-width:150px;">
+            Origin
+            <input type="text" id="origin" name="origin" required aria-required="true" placeholder="City or address" style="width:100%;padding:0.5rem;border:1px solid #8bc34a;border-radius:4px;" />
+          </label>
+          <label for="destination" style="flex:1 1 45%;min-width:150px;">
+            Destination
+            <input type="text" id="destination" name="destination" required aria-required="true" placeholder="City or address" style="width:100%;padding:0.5rem;border:1px solid #8bc34a;border-radius:4px;" />
+          </label>
+          <label for="date" style="flex:1 1 30%;min-width:150px;">
+            Date
+            <input type="date" id="date" name="date" required aria-required="true" style="width:100%;padding:0.5rem;border:1px solid #8bc34a;border-radius:4px;" />
+          </label>
+          <label for="time" style="flex:1 1 30%;min-width:150px;">
+            Time
+            <input type="time" id="time" name="time" required aria-required="true" style="width:100%;padding:0.5rem;border:1px solid #8bc34a;border-radius:4px;" />
+          </label>
+          <label for="seats" style="flex:1 1 30%;min-width:150px;">
+            Seats Available
+            <input type="number" id="seats" name="seats" min="1" max="10" value="1" required aria-required="true" style="width:100%;padding:0.5rem;border:1px solid #8bc34a;border-radius:4px;" />
+          </label>
+        </div>
+        <button type="submit" style="margin-top:1rem;background:#558b2f;color:#fff;border:none;padding:0.75rem 1.5rem;border-radius:4px;cursor:pointer;font-size:1rem;transition:background-color 0.3s ease;">Create Ride</button>
+        <p id="formFeedback" role="alert" aria-live="assertive" style="margin-top:0.75rem;font-weight:600;"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer role="contentinfo" style="text-align:center;padding:1rem 1.5rem;margin-top:3rem;border-top:1px solid #ccc;color:#666;font-size:0.9rem;">
+    &copy; 2024 Carpool App Smoke Test &mdash; All rights reserved.
+  </footer>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+        Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+      background-color: #fafafa;
+      color: #212121;
+      line-height: 1.5;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    button:focus,
+    input:focus {
+      outline: 3px solid #4caf50;
+      outline-offset: 2px;
+    }
+    button:hover {
+      background-color: #2e7d32;
+    }
+    input:invalid {
+      border-color: #d32f2f;
+    }
+    input:valid {
+      border-color: #388e3c;
+    }
+    @media (max-width: 480px) {
+      header, main, footer {
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+      form > div {
+        flex-direction: column;
+      }
+      label {
+        flex: 1 1 100% !important;
+      }
+    }
+  </style>
+
+  <script>
+    (() => {
+      const serverStatusEl = document.getElementById("serverStatus");
+      const ridesListEl = document.getElementById("ridesList");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const rideForm = document.getElementById("rideForm");
+      const formFeedback = document.getElementById("formFeedback");
+
+      // Simulated backend data for smoke test
+      let ridesData = [
+        {
+          id: "r1",
+          origin: "Downtown",
+          destination: "Airport",
+          date: "2024-07-01",
+          time: "08:30",
+          seats: 3,
+          driver: "Alice",
+        },
+        {
+          id: "r2",
+          origin: "University",
+          destination: "Mall",
+          date: "2024-07-01",
+          time: "09:15",
+          seats: 2,
+          driver: "Bob",
+        },
+        {
+          id: "r3",
+          origin: "Home",
+          destination: "Office",
+          date: "2024-07-02",
+          time: "07:45",
+          seats: 1,
+          driver: "Charlie",
+        },
+      ];
+
+      // Utility: Format date/time for display
+      function formatDateTime(dateStr, timeStr) {
+        try {
+          const date = new Date(dateStr + "T" + timeStr);
+          return date.toLocaleString(undefined, {
+            weekday: "short",
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+        } catch {
+          return `${dateStr} ${timeStr}`;
+        }
+      }
+
+      // Render rides list
+      function renderRides() {
+        if (!ridesData.length) {
+          ridesListEl.innerHTML =
+            '<li style="padding:1rem;color:#666;">No upcoming rides available.</li>';
+          return;
+        }
+        ridesListEl.innerHTML = "";
+        ridesData.forEach((ride) => {
+          const li = document.createElement("li");
+          li.style.padding = "1rem";
+          li.style.borderBottom = "1px solid #ccc";
+          li.style.color = "#212121";
+          li.tabIndex = 0;
+          li.setAttribute("role", "listitem");
+          li.innerHTML = `
+            <strong>Driver:</strong> ${ride.driver} <br/>
+            <strong>From:</strong> ${ride.origin} <br/>
+            <strong>To:</strong> ${ride.destination} <br/>
+            <strong>When:</strong> ${formatDateTime(ride.date, ride.time)} <br/>
+            <strong>Seats Available:</strong> ${ride.seats}
+          `;
+          ridesListEl.appendChild(li);
+        });
+      }
+
+      // Simulate server status check
+      function checkServerStatus() {
+        // Simulate async server check with random success/failure
+        return new Promise((resolve) => {
+          setTimeout(() => {
+            const isUp = Math.random() > 0.05; // 95% uptime simulated
+            resolve(isUp);
+          }, 500);
+        });
+      }
+
+      // Update server status UI
+      async function updateServerStatus() {
+        serverStatusEl.textContent = "Checking server status...";
+        try {
+          const isUp = await checkServerStatus();
+          if (isUp) {
+            serverStatusEl.textContent = "Server is ONLINE and responsive ✅";
+            serverStatusEl.style.color = "#00796b";
+          } else {
+            serverStatusEl.textContent = "Server is OFFLINE or unreachable ❌";
+            serverStatusEl.style.color = "#d32f2f";
+          }
+        } catch (error) {
+          serverStatusEl.textContent = "Error checking server status ❌";
+          serverStatusEl.style.color = "#d32f2f";
+          console.error("Server status check error:", error);
+        }
+      }
+
+      // Handle refresh button click
+      refreshBtn.addEventListener("click", async () => {
+        refreshBtn.disabled = true;
+        refreshBtn.setAttribute("aria-pressed", "true");
+        refreshBtn.textContent = "Refreshing...";
+        await updateServerStatus();
+        renderRides();
+        refreshBtn.textContent = "Refresh Data";
+        refreshBtn.setAttribute("aria-pressed", "false");
+        refreshBtn.disabled = false;
+      });
+
+      // Handle ride form submission
+      rideForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        formFeedback.textContent = "";
+        const formData = new FormData(rideForm);
+        const origin = formData.get("origin").trim();
+        const destination = formData.get("destination").trim();
+        const date = formData.get("date");
+        const time = formData.get("time");
+        const seats = parseInt(formData.get("seats"), 10);
+
+        // Basic validation
+        if (!origin || !destination || !date || !time || isNaN(seats) || seats < 1) {
+          formFeedback.style.color = "#d32f2f";
+          formFeedback.textContent = "Please fill out all fields correctly.";
+          return;
+        }
+
+        // Simulate ride creation
+        const newRide = {
+          id: `r${ridesData.length + 1}`,
+          origin,
+          destination,
+          date,
+          time,
+          seats,
+          driver: "Test Driver",
+        };
+        ridesData.push(newRide);
+        renderRides();
+
+        formFeedback.style.color = "#388e3c";
+        formFeedback.textContent = "Test ride created successfully!";
+
+        rideForm.reset();
+        // Set default seats back to 1 after reset
+        rideForm.seats.value = "1";
+      });
+
+      // Initial load
+      (async () => {
+        await updateServerStatus();
+        renderRides();
+      })();
+    })();
+  </script>
+</body>
